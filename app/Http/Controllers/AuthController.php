@@ -125,8 +125,8 @@ class AuthController extends Controller
             'joined_at'   => now()->toDateString(),
         ]);
 
-        // 4. Arahkan ke halaman login agar member login secara manual
-         Auth::login($user);
+        // 4. Auto-login member menggunakan guard 'member' dan arahkan ke katalog buku
+        Auth::guard('member')->login($member);
         $request->session()->regenerate();
 
         return redirect()->route('member.books')->with('success', "Pendaftaran berhasil! Kode Anggota Anda: {$memberCode}");
