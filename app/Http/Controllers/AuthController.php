@@ -20,7 +20,9 @@ class AuthController extends Controller
     }
 
     /**
-     * Memproses login & membedakan arah redirect berdasarkan Role
+     * Memproses login & membedakan arah redirect:
+     * 1. Cek di guard 'member' (tabel members) -> jika cocok, login sebagai member
+     * 2. Cek di guard 'web' (tabel users) -> jika cocok, periksa role (admin / petugas)
      */
     public function login(Request $request)
     {
@@ -33,17 +35,25 @@ class AuthController extends Controller
             'password.required' => 'Password wajib diisi.',
         ]);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
-            $request->session()->regenerate();
-            $user = Auth::user();
+        $remember = $request->boolean('remember');
 
-            // JIKA MEMBER: Arahkan ke Halaman Beranda / Katalog Member
-            if ($user->role === 'member') {
-                return redirect()->route('member.books')->with('success', 'Selamat datang, ' . $user->name . '!');
+        // 1. Coba login sebagai Member (tabel members)
+        if (Auth::guard('member')->attempt($credentials, $remember)) {
+            $request->session()->regenerate();
+            $member = Auth::guard('member')->user();
+            return redirect()->route('member.books')->with('success', 'Selamat datang, ' . $member->name . '!');
+        }
+
+        // 2. Coba login sebagai Petugas / Admin (tabel users)
+        if (Auth::guard('web')->attempt($credentials, $remember)) {
+            $request->session()->regenerate();
+            $user = Auth::guard('web')->user();
+
+            if (in_array($user->role, ['admin', 'petugas'])) {
+                return redirect()->intended(route('dashboard'))->with('success', 'Selamat datang kembali, ' . $user->name . '!');
             }
 
-            // JIKA ADMIN / PETUGAS: Arahkan ke Dashboard Pengelola
-            return redirect()->intended(route('dashboard'))->with('success', 'Selamat datang kembali, ' . $user->name . '!');
+            return redirect()->intended(route('dashboard'));
         }
 
         return back()->withErrors([
@@ -60,14 +70,15 @@ class AuthController extends Controller
     }
 
     /**
-     * Memproses registrasi member dengan kode otomatis & validasi password ketat
+     * Memproses registrasi member:
+     * Murni hanya menyimpan data ke tabel 'members' (tanpa menyentuh tabel 'users')
      */
     public function register(Request $request)
     {
-        // 1. Validasi input (Password: min 8, huruf besar & kecil, angka, simbol)
+        // 1. Validasi input (email unik di tabel members dan users agar tidak bentrok)
         $request->validate([
             'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'email'    => ['required', 'string', 'email', 'max:255', 'unique:members,email', 'unique:users,email'],
             'phone'    => ['nullable', 'string', 'max:20'],
             'address'  => ['nullable', 'string', 'max:1000'],
             'password' => [
@@ -102,38 +113,35 @@ class AuthController extends Controller
         }
         $memberCode = $prefix . $newNumber;
 
-        // 3. Simpan data akun User (Role: member)
-        $user = User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
-            'password' => Hash::make($request->password),
-            'role'     => 'member',
-        ]);
-
-        // 4. Simpan data profil Member perpustakaan
-        Member::create([
-            'user_id'     => $user->id,
+        // 3. Simpan data murni HANYA ke tabel members
+        $member = Member::create([
+            'user_id'     => null,
             'member_code' => $memberCode,
             'name'        => $request->name,
             'email'       => $request->email,
+            'password'    => Hash::make($request->password),
             'phone'       => $request->phone,
             'address'     => $request->address,
             'joined_at'   => now()->toDateString(),
         ]);
 
-        // 5. Otomatis login dan arahkan langsung ke katalog member
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return redirect()->route('member.books')->with('success', "Pendaftaran berhasil! Kode Anggota Anda: {$memberCode}");
+        // 4. Arahkan ke halaman login agar member login secara manual
+        return redirect()->route('login')->with('success', "Pendaftaran berhasil! Kode Anggota Anda: {$memberCode}. Silakan login dengan akun Anda.");
     }
 
     /**
-     * Logout
+     * Logout untuk semua guard (member & web)
      */
     public function logout(Request $request)
     {
-        Auth::logout();
+        if (Auth::guard('member')->check()) {
+            Auth::guard('member')->logout();
+        }
+
+        if (Auth::guard('web')->check()) {
+            Auth::guard('web')->logout();
+        }
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

@@ -58,6 +58,14 @@
             </form>
 
             <div class="member-nav__user">
+                @php
+                    $currentAuthUser = Auth::guard('member')->user() ?? Auth::guard('web')->user();
+                    $currentMember = Auth::guard('member')->user() ?? optional($currentAuthUser)->member ?? \App\Models\Member::where('email', optional($currentAuthUser)->email)->first();
+                    $memberName = $currentMember->name ?? optional($currentAuthUser)->name ?? 'Member';
+                    $memberPhoto = $currentMember->photo ?? null;
+                    $memberCode = $currentMember->member_code ?? null;
+                @endphp
+
                 <button
                     type="button"
                     id="themeToggle"
@@ -74,9 +82,9 @@
                     </svg>
                 </button>
 
-                <a href="{{ route('member.profile') }}" class="btn-profile-avatar" title="Profil Saya ({{ Auth::user()->name }})" aria-label="Profil Saya">
-                    @if(Auth::user()->member && Auth::user()->member->photo && \Illuminate\Support\Facades\Storage::disk('public')->exists(Auth::user()->member->photo))
-                        <img src="{{ asset('storage/' . Auth::user()->member->photo) }}" alt="Foto Profil {{ Auth::user()->name }}">
+                <a href="{{ route('member.profile') }}" class="btn-profile-avatar" title="Profil Saya ({{ $memberName }})" aria-label="Profil Saya">
+                    @if($memberPhoto && \Illuminate\Support\Facades\Storage::disk('public')->exists($memberPhoto))
+                        <img src="{{ asset('storage/' . $memberPhoto) }}" alt="Foto Profil {{ $memberName }}">
                     @else
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
@@ -84,8 +92,8 @@
                     @endif
                 </a>
 
-                @if(Auth::user()->member && Auth::user()->member->member_code)
-                    <span class="badge-code">{{ Auth::user()->member->member_code }}</span>
+                @if($memberCode)
+                    <span class="badge-code">{{ $memberCode }}</span>
                 @endif
 
                 <form action="{{ route('logout') }}" method="POST">

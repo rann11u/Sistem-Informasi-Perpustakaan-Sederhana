@@ -21,8 +21,8 @@ class DashboardController extends Controller
         $totalOverdue    = Borrowing::where('status', 'borrowed')
             ->whereDate('due_date', '<', $today)
             ->count();
-        $transactionsToday = Borrowing::whereDate('created_at', $today)->count();
-        $todayVisits     = max($transactionsToday * 3 + 8, 12);
+        // $transactionsToday = Borrowing::whereDate('created_at', $today)->count();
+        // $todayVisits     = max($transactionsToday * 3 + 8, 12);
 
         // 2. Reservasi / Booking Menunggu
         $waitingBookings = Borrowing::with(['member', 'details.book'])
@@ -64,7 +64,7 @@ class DashboardController extends Controller
             'totalMembers',
             'totalBorrowed',
             'totalOverdue',
-            'todayVisits',
+            // 'todayVisits',
             'waitingBookings',
             'recentBorrowings',
             'popularBooks',

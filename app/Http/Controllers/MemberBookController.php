@@ -7,10 +7,27 @@ use App\Models\Book;
 use App\Models\Category;
 use App\Models\Borrowing;
 use App\Models\BorrowingDetail;
+use App\Models\Member;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class MemberBookController extends Controller
 {
+    /**
+     * Helper untuk mengambil member yang sedang aktif
+     */
+    protected function getActiveMember()
+    {
+        if (Auth::guard('member')->check()) {
+            return Auth::guard('member')->user();
+        }
+        $webUser = Auth::guard('web')->user();
+        if ($webUser) {
+            return $webUser->member ?? Member::where('email', $webUser->email)->first();
+        }
+        return null;
+    }
+
     /**
      * Menampilkan katalog buku dengan fitur pencarian dan filter kategori
      */
@@ -54,7 +71,7 @@ class MemberBookController extends Controller
         $books = $query->paginate(15)->withQueryString();
 
         // Hitung kuota buku aktif member (maksimal 5 buku)
-        $member = auth()->user()->member;
+        $member = $this->getActiveMember();
         $activeBookingsCount = 0;
         if ($member) {
             $activeBookingsCount = Borrowing::where('member_id', $member->id)
@@ -74,11 +91,10 @@ class MemberBookController extends Controller
      */
     public function book(Request $request, $bookId)
     {
-        $user = auth()->user();
-        $member = $user->member;
+        $member = $this->getActiveMember();
 
         if (! $member) {
-            return back()->with('error', 'Profil anggota Anda belum lengkap.');
+            return back()->with('error', 'Profil anggota Anda belum ditemukan.');
         }
 
         // 1-4. Proses booking dalam transaksi database agar kuota & stok selalu sinkron

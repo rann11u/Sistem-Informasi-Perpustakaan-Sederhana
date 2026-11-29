@@ -890,11 +890,24 @@ body {
 /* ==========================================================================
    Stat Grid 5 Columns & Error Popup Modal / Toast
    ========================================================================== */
-.stat-grid-5 {
+.stat-grid-5,
+.stat-grid-4 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
   margin-bottom: 24px;
+}
+
+.stat-grid-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.stat-grid-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 1100px) {
+  .stat-grid-5 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .stat-grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 }
 
 /* Toast Floating Notification */
