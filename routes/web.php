@@ -39,6 +39,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/riwayat', [BorrowingHistoryController::class, 'index'])->name('member.history');
     Route::get('/riwayat/{id}/invoice', [BorrowingHistoryController::class, 'invoice'])->name('member.history.invoice');
     Route::post('/riwayat/{id}/extend', [BorrowingHistoryController::class, 'extend'])->name('member.history.extend');
+    Route::delete('/riwayat/{id}/cancel', [BorrowingHistoryController::class, 'cancel'])->name('member.history.cancel');
+    Route::post('/riwayat/{id}/request-extension', [BorrowingHistoryController::class, 'requestExtension'])->name('member.history.request-extension');
 
     Route::get('/profil', [MemberProfileController::class, 'show'])->name('member.profile');
     Route::put('/profil', [MemberProfileController::class, 'update'])->name('member.profile.update');
@@ -57,6 +59,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,petugas')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::resource('books', BookController::class);
+        // Approve perpanjangan oleh petugas/admin
+        Route::post('/borrowings/{id}/approve-extension', [BorrowingController::class, 'approveExtension'])->name('borrowings.approve-extension');
 
         // Cek duplikasi data anggota (AJAX real-time) - wajib sebelum resource members
         Route::get('/members/check-duplicate', [MemberController::class, 'checkDuplicate'])->name('members.check-duplicate');
