@@ -31,7 +31,7 @@ class MemberProfileController extends Controller
     public function show()
     {
         $member = $this->getActiveMember();
-        $user = $member;
+        $user   = $member ?? Auth::guard('web')->user();
 
         return view('member.profile', compact('user', 'member'));
     }
@@ -50,12 +50,6 @@ class MemberProfileController extends Controller
         $request->validate([
             'name'    => ['required', 'string', 'max:255'],
             'email'   => ['required', 'email', 'max:255', 'unique:members,email,' . $member->id],
-        $user   = Auth::user();
-        $member = $user->member ?? Member::where('email', $user->email)->firstOrFail();
-
-        $request->validate([
-            'name'    => ['required', 'string', 'max:255'],
-            'email'   => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
             'phone'   => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string', 'max:1000'],
             'photo'   => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
@@ -75,33 +69,12 @@ class MemberProfileController extends Controller
             'address' => $request->address,
         ];
 
-        // Upload foto baru jika ada
-            'photo.mimes'    => 'Format gambar yang diizinkan: jpeg, png, jpg, atau webp.',
-            'photo.max'      => 'Ukuran foto maksimal adalah 2MB.',
-        ]);
-
-        // Perbarui nama & email di tabel users
-        $user->name  = $request->name;
-        $user->email = $request->email;
-        $user->save();
-
-        // Sinkronkan nama di tabel members jika berbeda
-        if ($member->name !== $request->name) {
-            $member->name = $request->name;
-        }
-        // Sinkronkan email di tabel members jika berbeda
-        if ($member->email !== $request->email) {
-            $member->email = $request->email;
-        }
-
         // Proses unggah foto profil baru
         if ($request->hasFile('photo')) {
             if ($member->photo && Storage::disk('public')->exists($member->photo)) {
                 Storage::disk('public')->delete($member->photo);
             }
             $data['photo'] = $request->file('photo')->store('members/photos', 'public');
-            $path = $request->file('photo')->store('members', 'public');
-            $member->photo = $path;
         }
 
         $member->update($data);

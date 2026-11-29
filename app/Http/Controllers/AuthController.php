@@ -126,7 +126,10 @@ class AuthController extends Controller
         ]);
 
         // 4. Arahkan ke halaman login agar member login secara manual
-        return redirect()->route('login')->with('success', "Pendaftaran berhasil! Kode Anggota Anda: {$memberCode}. Silakan login dengan akun Anda.");
+         Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('member.books')->with('success', "Pendaftaran berhasil! Kode Anggota Anda: {$memberCode}");
     }
 
     /**

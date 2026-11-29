@@ -1,59 +1,106 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# LITERA — Sistem Informasi Perpustakaan Sederhana
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**LITERA** adalah aplikasi web Sistem Informasi Perpustakaan berbasis **Laravel** yang dirancang untuk mengelola sirkulasi buku, data koleksi, kategori, keanggotaan, serta transaksi peminjaman dan pengembalian buku secara terstruktur dengan pembagian hak akses (Role-Based Access Control).
 
-## About Laravel
+Proyek ini dibangun untuk memenuhi tugas mata kuliah **Pemrograman Web Framework** — Fakultas Ilmu Komputer, **Universitas Singaperbangsa Karawang**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Fitur Utama
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 1. Autentikasi & Otorisasi (Dual Guard)
+- **Dual Guard Authentication:**
+  - Guard `web` (tabel `users`) untuk **Admin** dan **Petugas**.
+  - Guard `member` (tabel `members`) untuk **Anggota / Member**.
+- **Registrasi Anggota Mandiri:** Pendaftaran akun baru langsung tersimpan ke tabel `members` dengan pembuatan Kode Anggota otomatis.
+- **Protected Routes & Role Middleware:** Pembatasan akses menggunakan middleware `auth:member,web` dan `role:admin` / `role:admin,petugas`.
 
-## Learning Laravel
+### 2. Hak Akses Aktor
+| Aktor | Hak Akses |
+|---|---|
+| **Admin** | Login/Logout, Dashboard statistik, Kelola User & Role (`admin`/`petugas`), Kelola Kategori (CRUD), Kelola Buku (CRUD), Kelola Anggota (CRUD), Kelola Transaksi Peminjaman & Pengembalian. |
+| **Petugas** | Login/Logout, Dashboard statistik, Melihat Daftar Kategori, Kelola Buku (CRUD), Kelola Anggota (CRUD), Kelola Transaksi Peminjaman & Pengembalian. |
+| **Member** | Login/Logout, Register, Katalog & Pencarian Buku, Booking Online, Riwayat Peminjaman, Perpanjangan Masa Pinjam, Cetak/Unduh Invoice PDF, Kelola Profil. |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### 3. Modul & Fungsionalitas
+- **Dashboard Statistik:** Menampilkan Jumlah Judul Buku, Total Stok Fisik Buku, Jumlah Anggota Aktif, Jumlah Buku Sedang Dipinjam, Buku Terlambat, Antrean Booking Online, Buku Populer, Buku Terbaru, dan Stok Kritis.
+- **Manajemen User (Khusus Admin):** CRUD akun pengelola dan penentuan role (`admin` atau `petugas`).
+- **Manajemen Kategori:** List kategori (Admin & Petugas), Tambah, Edit, dan Hapus kategori (khusus Admin).
+- **Manajemen Buku:** CRUD buku, penentuan kategori, ISBN, upload cover buku, sinopsis, dan manajemen stok.
+- **Manajemen Anggota:** CRUD anggota, kode anggota otomatis, upload foto profil, dan pengecekan duplikasi data.
+- **Manajemen Peminjaman & Pengembalian:**
+  - **Peminjaman Offline:** Pencarian anggota (Nama/Kode Anggota/Email) & pencarian buku (Judul/ISBN/ID) secara interaktif, validasi kuota maksimal 5 buku per anggota, pengurangan stok otomatis, dan penentuan jatuh tempo otomatis **7 hari (1 minggu)** dari tanggal pinjam.
+  - **Booking Online:** Member dapat melakukan booking buku dari katalog dengan batas pengambilan 1×24 jam.
+  - **Pengembalian:** Mencatat tanggal pengembalian riil, mengubah status menjadi `returned`, dan mengembalikan stok buku secara atomik (`DB::transaction`).
+  - **Invoice / Tanda Terima:** Halaman bukti peminjaman siap cetak/PDF yang menampilkan status, tanggal jatuh tempo, dan penandaan warna merah jika terlambat.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## Teknologi yang Digunakan
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- **Backend:** PHP 8.2+, Laravel 11
+- **Database:** MySQL / MariaDB (Eloquent ORM & Migrations)
+- **Frontend:** Blade Templating, Vanilla CSS (Dusk Theme — Light & Dark Mode), Vanilla JavaScript
+- **Environment:** XAMPP / Composer / Artisan
 
-### Premium Partners
+---
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## Struktur Database Utama
 
-## Contributing
+- `users`: Data akun pengelola (`id`, `name`, `email`, `password`, `role` [`admin`, `petugas`]).
+- `members`: Data anggota perpustakaan (`id`, `user_id`, `member_code`, `name`, `email`, `password`, `phone`, `address`, `photo`, `joined_at`).
+- `categories`: Data kategori buku (`id`, `name`, `description`).
+- `books`: Data koleksi buku (`id`, `category_id`, `title`, `author`, `publisher`, `publication_year`, `isbn`, `cover_image`, `synopsis`, `stock`).
+- `borrowings`: Header transaksi peminjaman (`id`, `user_id`, `member_id`, `borrow_date`, `due_date`, `pickup_deadline`, `return_date`, `status` [`booked`, `borrowed`, `returned`, `cancelled`], `is_extended`, `extension_requested`).
+- `borrowing_details`: Detail buku pada setiap transaksi (`id`, `borrowing_id`, `book_id`, `quantity`).
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## Cara Instalasi & Menjalankan Proyek
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+1. **Clone repository**
+   ```bash
+   git clone https://github.com/rann11u/Sistem-Informasi-Perpustakaan-Sederhana.git
+   cd Sistem-Informasi-Perpustakaan-Sederhana
+   ```
 
-## Security Vulnerabilities
+2. **Install dependensi PHP**
+   ```bash
+   composer install
+   ```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+3. **Konfigurasi Environment**
+   Salin file `.env.example` menjadi `.env`, lalu sesuaikan konfigurasi database MySQL Anda:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   Pastikan nama database di `.env` sudah dibuat di MySQL/phpMyAdmin:
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=perpustakaan_db
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
 
-## License
+4. **Jalankan Migrasi Database**
+   ```bash
+   php artisan migrate
+   ```
+   *(Opsional)* Jika tersedia seeder:
+   ```bash
+   php artisan db:seed
+   ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+5. **Buat Storage Link** (untuk cover buku & foto profil member)
+   ```bash
+   php artisan storage:link
+   ```
+
+6. **Jalankan Server Lokal**
+   ```bash
+   php artisan serve
+   ```
+   Akses aplikasi melalui browser di `http://127.0.0.1:8000`.

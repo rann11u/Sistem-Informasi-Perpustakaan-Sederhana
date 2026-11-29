@@ -8,7 +8,7 @@
             </svg>
         </div>
         <div class="sidebar-brand-info">
-            <h2>Perpustakaan</h2>
+            <h2>LITERA</h2>
             <p>Admin & Petugas Panel</p>
         </div>
     </div>

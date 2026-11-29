@@ -20,13 +20,13 @@
                 @else
                     <img id="avatarPreview" src="" alt="Foto Profil" class="avatar-img" style="display:none;">
                     <span id="avatarPlaceholder" class="avatar-placeholder">
-                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                        {{ strtoupper(substr($user?->name ?? 'A', 0, 1)) }}
                     </span>
                 @endif
             </div>
 
-            <div class="member-name">{{ $user->name }}</div>
-            <div class="member-email">{{ $user->email }}</div>
+            <div class="member-name">{{ $user?->name ?? '-' }}</div>
+            <div class="member-email">{{ $user?->email ?? '-' }}</div>
 
             @if($member)
                 <div class="member-info-list">

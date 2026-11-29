@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bukti Peminjaman #TRX-{{ str_pad($borrowing->id, 5, '0', STR_PAD_LEFT) }} — Perpustakaan</title>
+    <title>Bukti Peminjaman #TRX-{{ str_pad($borrowing->id, 5, '0', STR_PAD_LEFT) }} — LITERA Perpustakaan</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600;700;800&family=Wix+Madefor+Text:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -835,12 +835,9 @@
                         </svg>
                     </div>
                     <div class="brand-text">
-                        <h1>Sistem Informasi Perpustakaan</h1>
-                        <div class="brand-institution">Universitas Singaperbangsa Karawang</div>
-                        <div class="brand-address">
-                            Fakultas Ilmu Komputer • Pemrograman Web Framework<br>
-                            Jl. HS. Ronggowaluyo, Telukjambe Timur, Karawang 41361
-                        </div>
+                        <h1>LITERA.</h1>
+                        <div class="brand-institution">A Small Step Towords A Smarter Library</div>
+                        <div class="brand-address">Discover. Read. Grow.</div>
                     </div>
                 </div>
 
@@ -1028,15 +1025,6 @@
                             <div class="info-row">
                                 <span class="info-key">Petugas Pelayan</span>
                                 <span class="info-val">{{ $borrowing->user?->name ?? 'Layanan Mandiri / Otomatis' }}</span>
-                        @if($borrowing->status === 'returned')
-                            <div class="info-item">
-                                <div class="label">Tanggal Kembali</div>
-                                <div class="value {{ $isReturnedLate ? 'value-danger' : 'value-ok' }}">
-                                    {{ $borrowing->return_date ? $borrowing->return_date->format('d M Y') : '-' }}
-                                    @if($isReturnedLate)
-                                        (Terlambat {{ $lateDays }} hari)
-                                    @endif
-                                </div>
                             </div>
                         @endif
                     </div>
@@ -1141,7 +1129,7 @@
             </footer>
 
             <div class="invoice-bottom-bar">
-                <span>Dokumen ini diterbitkan secara otomatis oleh Sistem Informasi Perpustakaan Sederhana.</span>
+                <span>Dokumen ini diterbitkan secara otomatis oleh Sistem Informasi Perpustakaan LITERA.</span>
                 <span>ID: #TRX-{{ str_pad($borrowing->id, 5, '0', STR_PAD_LEFT) }}</span>
             </div>
 
