@@ -87,6 +87,49 @@ class MemberBookController extends Controller
     }
 
     /**
+     * Menampilkan halaman detail lengkap buku untuk member (peminjam)
+     */
+    public function show($id)
+    {
+        $book = Book::with('category')->findOrFail($id);
+
+        $member = auth()->user()->member;
+        $activeBookingsCount = 0;
+        $alreadyBooked = false;
+        $alreadyBorrowed = false;
+
+        if ($member) {
+            $activeBorrowings = Borrowing::where('member_id', $member->id)
+                ->whereIn('status', ['borrowed', 'booked'])
+                ->with('details')
+                ->get();
+
+            $activeBookingsCount = $activeBorrowings->sum(function ($b) {
+                return $b->details->sum('quantity');
+            });
+
+            $alreadyBooked = $activeBorrowings
+                ->where('status', 'booked')
+                ->contains(function ($b) use ($book) {
+                    return $b->details->contains('book_id', $book->id);
+                });
+
+            $alreadyBorrowed = $activeBorrowings
+                ->where('status', 'borrowed')
+                ->contains(function ($b) use ($book) {
+                    return $b->details->contains('book_id', $book->id);
+                });
+        }
+
+        return view('member.book-detail', compact(
+            'book',
+            'activeBookingsCount',
+            'alreadyBooked',
+            'alreadyBorrowed'
+        ));
+    }
+
+    /**
      * Memproses booking buku oleh member
      */
     public function book(Request $request, $bookId)

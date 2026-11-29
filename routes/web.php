@@ -33,12 +33,14 @@ Route::middleware('auth:member,web')->group(function () {
 
     // Halaman Khusus Member: Katalog Buku, Booking, Riwayat & Profil
     Route::get('/katalog', [MemberBookController::class, 'index'])->name('member.books');
+    Route::get('/katalog/{book}', [MemberBookController::class, 'show'])->whereNumber('book')->name('member.books.show');
     Route::post('/katalog/book/{book}', [MemberBookController::class, 'book'])->name('member.books.book');
 
     // Riwayat Peminjaman & Invoice PDF Member
     Route::get('/riwayat', [BorrowingHistoryController::class, 'index'])->name('member.history');
     Route::get('/riwayat/{id}/invoice', [BorrowingHistoryController::class, 'invoice'])->name('member.history.invoice');
     Route::post('/riwayat/{id}/extend', [BorrowingHistoryController::class, 'extend'])->name('member.history.extend');
+    Route::delete('/riwayat/{id}/cancel', [BorrowingHistoryController::class, 'cancel'])->name('member.history.cancel');
 
     Route::get('/profil', [MemberProfileController::class, 'show'])->name('member.profile');
     Route::put('/profil', [MemberProfileController::class, 'update'])->name('member.profile.update');
@@ -63,6 +65,8 @@ Route::middleware('auth:member,web')->group(function () {
     Route::middleware('role:admin,petugas')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::resource('books', BookController::class);
+        // Approve perpanjangan oleh petugas/admin
+        Route::post('/borrowings/{id}/approve-extension', [BorrowingController::class, 'approveExtension'])->name('borrowings.approve-extension');
 
         // Cek duplikasi data anggota (AJAX real-time) - wajib sebelum resource members
         Route::get('/members/check-duplicate', [MemberController::class, 'checkDuplicate'])->name('members.check-duplicate');
@@ -72,6 +76,7 @@ Route::middleware('auth:member,web')->group(function () {
         Route::post('/borrowings/cancel-expired', [BorrowingController::class, 'cancelAllExpired'])->name('borrowings.cancel-expired');
         Route::post('/borrowings/{borrowing}/confirm-pickup', [BorrowingController::class, 'confirmPickup'])->name('borrowings.confirm-pickup');
         Route::post('/borrowings/{borrowing}/cancel-booking', [BorrowingController::class, 'cancelBooking'])->name('borrowings.cancel-booking');
+        Route::post('/borrowings/{borrowing}/approve-extension', [BorrowingController::class, 'approveExtension'])->name('borrowings.approve-extension');
         Route::get('/borrowings/{borrowing}/invoice', [BorrowingController::class, 'invoice'])->name('borrowings.invoice');
         Route::resource('borrowings', BorrowingController::class);
 

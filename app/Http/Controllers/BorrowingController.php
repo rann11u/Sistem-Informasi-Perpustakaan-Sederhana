@@ -276,4 +276,34 @@ class BorrowingController extends Controller
 
         return view('member.invoice', compact('borrowing', 'member', 'user'));
     }
+
+    // ACC Perpanjangan oleh Petugas/Admin
+    public function approveExtension($id) {
+        $errorMessage = DB::transaction(function () use ($id) {
+            $borrowing = Borrowing::where('id', $id)->lockForUpdate()->firstOrFail();
+
+            if ($borrowing->status !== 'borrowed') {
+                return 'Hanya peminjaman aktif yang bisa diperpanjang.';
+            }
+            if (!($borrowing->extension_requested ?? false)) {
+                return 'Tidak ada permohonan perpanjangan dari member.';
+            }
+            if ($borrowing->is_extended) {
+                return 'Pinjaman ini sudah pernah diperpanjang.';
+            }
+
+            $borrowing->due_date            = $borrowing->due_date->addDays(3);
+            $borrowing->is_extended         = true;
+            $borrowing->extension_requested = false;
+            $borrowing->save();
+
+            return null;
+        });
+
+        if ($errorMessage) {
+            return back()->with('error', $errorMessage);
+        }
+
+        return back()->with('success', 'Perpanjangan peminjaman berhasil di-ACC. Jatuh tempo diperpanjang 3 hari.');
+    }
 }

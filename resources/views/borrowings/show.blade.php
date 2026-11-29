@@ -67,7 +67,21 @@
                     <th>Tanggal Kembali</th>
                     <td>
                         @if ($borrowing->return_date)
-                            {{ $borrowing->return_date->format('d/m/Y') }}
+                            @php
+                                $isReturnedLate = $borrowing->isReturnedLate();
+                            @endphp
+                            <strong style="color:{{ $isReturnedLate ? 'var(--color-error)' : 'var(--color-success)' }};">
+                                {{ $borrowing->return_date->format('d/m/Y') }}
+                            </strong>
+                            @if ($isReturnedLate)
+                                <span class="mini-pill mini-pill-danger" style="margin-left:8px;">
+                                    Terlambat {{ $borrowing->lateReturnDays() }} hari
+                                </span>
+                            @else
+                                <span class="mini-pill mini-pill-success" style="margin-left:8px;">
+                                    Tepat Waktu
+                                </span>
+                            @endif
                         @else
                             <span style="color:var(--color-muted);">-</span>
                         @endif
@@ -105,6 +119,17 @@
             @endif
 
             @if ($borrowing->status === 'borrowed')
+                @if(($borrowing->extension_requested ?? false) && !$borrowing->is_extended)
+                    <form action="{{ route('borrowings.approve-extension', $borrowing->id) }}" method="POST" style="display:inline;"
+                          onsubmit="openConfirmModal(event, { title: 'ACC Perpanjangan Peminjaman', message: 'Member mengajukan perpanjangan pinjaman selama 3 hari.', note: 'Jatuh tempo akan diperpanjang otomatis 3 hari dari tanggal saat ini.', confirmText: 'Ya, ACC Perpanjangan', loadingText: 'Memproses...', variant: 'success' })">
+                        @csrf
+                        <button type="submit" class="btn-ui btn-ui-success">✓ ACC Perpanjangan (+3 Hari)</button>
+                    </form>
+                @elseif($borrowing->is_extended)
+                    <span style="background:#e0f2fe; color:#0369a1; padding:7px 14px; border-radius:6px; font-size:13px; font-weight:bold;">
+                        ✓ Sudah Diperpanjang (+3 Hari)
+                    </span>
+                @endif
                 <a href="{{ route('borrowings.edit', $borrowing->id) }}" class="btn-ui btn-ui-primary">Proses Pengembalian</a>
             @endif
 

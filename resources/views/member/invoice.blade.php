@@ -852,6 +852,14 @@
             </header>
 
             {{-- 2. STATUS CARD DUSK THEME --}}
+            {{-- STATUS BANNER --}}
+            @php
+                $isOverdue = $borrowing->status === 'borrowed'
+                    && $borrowing->due_date
+                    && $borrowing->due_date->copy()->startOfDay()->lt(now()->startOfDay());
+                $isReturnedLate = $borrowing->isReturnedLate();
+                $lateDays = $borrowing->lateReturnDays();
+            @endphp
             @if($borrowing->status === 'booked')
                 <div class="status-card status--booked">
                     <div class="status-card-left">
@@ -1020,6 +1028,15 @@
                             <div class="info-row">
                                 <span class="info-key">Petugas Pelayan</span>
                                 <span class="info-val">{{ $borrowing->user?->name ?? 'Layanan Mandiri / Otomatis' }}</span>
+                        @if($borrowing->status === 'returned')
+                            <div class="info-item">
+                                <div class="label">Tanggal Kembali</div>
+                                <div class="value {{ $isReturnedLate ? 'value-danger' : 'value-ok' }}">
+                                    {{ $borrowing->return_date ? $borrowing->return_date->format('d M Y') : '-' }}
+                                    @if($isReturnedLate)
+                                        (Terlambat {{ $lateDays }} hari)
+                                    @endif
+                                </div>
                             </div>
                         @endif
                     </div>
@@ -1131,5 +1148,10 @@
         </article>
     </main>
 
+    <script>
+        @if(request()->boolean('download'))
+            window.addEventListener('load', () => window.print());
+        @endif
+    </script>
 </body>
 </html>
