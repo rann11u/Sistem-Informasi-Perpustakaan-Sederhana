@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Book;
 use App\Models\Member;
 use App\Models\Borrowing;
+use App\Models\Book;
 
 class BorrowingHistoryController extends Controller
 {
@@ -133,5 +134,41 @@ class BorrowingHistoryController extends Controller
         }
 
         return back()->with('success', 'Booking berhasil dibatalkan dan stok buku telah dikembalikan.');
+    }
+
+    /**
+     * Membatalkan booking oleh member sendiri.
+     * Hanya bisa dilakukan saat status masih 'booked'.
+     * Stok buku dikembalikan secara atomik dengan DB::transaction.
+     */
+    public function cancel($id)
+    {
+        $user   = Auth::user();
+        $member = $user->member ?? Member::where('email', $user->email)->first();
+
+        $borrowing = Borrowing::with('details')
+            ->where('id', $id)
+            ->where('member_id', optional($member)->id)
+            ->firstOrFail();
+
+        if ($borrowing->status !== 'booked') {
+            return back()->with('error', 'Hanya booking yang masih menunggu yang dapat dibatalkan.');
+        }
+
+        DB::transaction(function () use ($borrowing) {
+            // Kembalikan stok buku
+            foreach ($borrowing->details as $detail) {
+                if ($detail->book_id) {
+                    Book::where('id', $detail->book_id)
+                        ->lockForUpdate()
+                        ->increment('stock', $detail->quantity);
+                }
+            }
+
+            $borrowing->status = 'cancelled';
+            $borrowing->save();
+        });
+
+        return back()->with('success', 'Booking berhasil dibatalkan. Stok buku telah dikembalikan ke katalog.');
     }
 }

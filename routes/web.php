@@ -59,6 +59,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,petugas')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::resource('books', BookController::class);
+        // Approve perpanjangan oleh petugas/admin
+        Route::post('/borrowings/{id}/approve-extension', [BorrowingController::class, 'approveExtension'])->name('borrowings.approve-extension');
 
         // Cek duplikasi data anggota (AJAX real-time) - wajib sebelum resource members
         Route::get('/members/check-duplicate', [MemberController::class, 'checkDuplicate'])->name('members.check-duplicate');

@@ -226,3 +226,64 @@
         </div>
     @endif
 @endsection
+
+@push('scripts')
+{{-- Modal Konfirmasi Batalkan Booking --}}
+<div id="memberCancelModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); backdrop-filter:blur(4px); z-index:99999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#fff; border-radius:16px; max-width:380px; width:100%; padding:28px 24px; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,0.2); animation:modalPop 0.2s ease;">
+        <div style="width:54px; height:54px; border-radius:50%; background:#fee2e2; border:4px solid #fef2f2; display:flex; align-items:center; justify-content:center; margin:0 auto 16px;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+        </div>
+        <h3 style="margin:0 0 8px; font-size:17px; font-weight:700; color:#1f2937;">Batalkan Booking?</h3>
+        <p id="memberCancelModalMsg" style="margin:0 0 6px; font-size:14px; color:#374151; line-height:1.5;"></p>
+        <p style="font-size:12px; color:#6b7280; margin:0 0 22px;">Stok buku akan otomatis dikembalikan ke katalog dan Anda dapat melakukan booking ulang kapan saja.</p>
+        <div style="display:flex; gap:10px;">
+            <button onclick="closeMemberCancelModal()" style="flex:1; padding:10px; background:#f3f4f6; border:1px solid #d1d5db; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; color:#374151;">Tidak, Tetap Booking</button>
+            <button id="memberCancelConfirmBtn" onclick="submitMemberCancelForm()" style="flex:1; padding:10px; background:#dc2626; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer;">Ya, Batalkan</button>
+        </div>
+    </div>
+</div>
+<style>
+@keyframes modalPop {
+    from { opacity:0; transform:scale(0.92) translateY(-8px); }
+    to   { opacity:1; transform:scale(1) translateY(0); }
+}
+</style>
+<script>
+let _memberCancelForm = null;
+
+function openMemberCancelModal(event, trxId) {
+    event.preventDefault();
+    _memberCancelForm = event.target.closest('form');
+    document.getElementById('memberCancelModalMsg').textContent =
+        'Apakah Anda yakin ingin membatalkan booking ' + trxId + '?';
+    const modal = document.getElementById('memberCancelModal');
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+
+function closeMemberCancelModal() {
+    document.getElementById('memberCancelModal').style.display = 'none';
+    document.body.style.overflow = '';
+    _memberCancelForm = null;
+}
+
+function submitMemberCancelForm() {
+    if (!_memberCancelForm) return;
+    const btn = document.getElementById('memberCancelConfirmBtn');
+    btn.disabled = true;
+    btn.textContent = 'Membatalkan...';
+    _memberCancelForm.submit();
+}
+
+document.getElementById('memberCancelModal').addEventListener('click', function(e) {
+    if (e.target === this) closeMemberCancelModal();
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeMemberCancelModal();
+});
+</script>
+@endpush

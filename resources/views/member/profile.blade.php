@@ -54,17 +54,24 @@
                 @csrf
                 @method('PUT')
 
-                {{-- Nama Lengkap (Read-only) --}}
+                {{-- Nama Lengkap (Editable) --}}
                 <div class="form-group">
                     <label for="name">Nama Lengkap</label>
-                    <input type="text" id="name" class="form-control" value="{{ $user->name }}" readonly>
-                    <div class="file-hint">*Nama terdaftar sesuai identitas anggota perpustakaan.</div>
+                    <input type="text" id="name" name="name" class="form-control"
+                           value="{{ old('name', $user->name) }}" placeholder="Nama lengkap Anda" required>
+                    @error('name')
+                        <div class="field-error">{{ $message }}</div>
+                    @enderror
                 </div>
 
-                {{-- Email (Read-only) --}}
+                {{-- Email (Editable) --}}
                 <div class="form-group">
                     <label for="email">Alamat Email</label>
-                    <input type="email" id="email" class="form-control" value="{{ $user->email }}" readonly>
+                    <input type="email" id="email" name="email" class="form-control"
+                           value="{{ old('email', $user->email) }}" placeholder="email@contoh.com" required>
+                    @error('email')
+                        <div class="field-error">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 {{-- Upload Foto Profil --}}
