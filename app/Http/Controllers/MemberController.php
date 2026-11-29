@@ -9,6 +9,7 @@ use App\Models\Member;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Hash;
 
 class MemberController extends Controller
 {
@@ -76,10 +77,16 @@ class MemberController extends Controller
         $request->validate([
             'member_code' => 'required|string|max:50|unique:members,member_code',
             'name'        => 'required|string|max:255',
-            'email'       => 'nullable|email|max:255|unique:members,email',
+            'email'       => 'nullable|email|max:255|unique:members,email|unique:users,email',
             'address'     => 'nullable|string|max:1000',
             'photo'       => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'joined_at'   => 'nullable|date',
+            'password'    => 'required|string|min:8|confirmed',
+        ], [
+            'password.required'  => 'Password wajib diisi.',
+            'password.min'       => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'email.unique'       => 'Email ini sudah terdaftar.',
         ]);
 
         $photoPath = null;
@@ -87,16 +94,31 @@ class MemberController extends Controller
             $photoPath = $request->file('photo')->store('members', 'public');
         }
 
-        Member::create([
-            'member_code' => $request->member_code,
-            'name'        => $request->name,
-            'email'       => $request->email,
-            'address'     => $request->address,
-            'photo'       => $photoPath,
-            'joined_at'   => $request->joined_at ?? now()->toDateString(),
-        ]);
+        DB::transaction(function () use ($request, $photoPath) {
+            // Buat profil member
+            $member = Member::create([
+                'member_code' => $request->member_code,
+                'name'        => $request->name,
+                'email'       => $request->email,
+                'address'     => $request->address,
+                'photo'       => $photoPath,
+                'joined_at'   => $request->joined_at ?? now()->toDateString(),
+            ]);
 
-        return redirect()->route('members.index')->with('success', 'Anggota berhasil ditambahkan.');
+            // Buat akun user login jika email diisi
+            if ($request->filled('email')) {
+                $user = User::create([
+                    'name'     => $request->name,
+                    'email'    => $request->email,
+                    'password' => Hash::make($request->password),
+                    'role'     => 'member',
+                ]);
+                // Hubungkan user ke member
+                $member->update(['user_id' => $user->id]);
+            }
+        });
+
+        return redirect()->route('members.index')->with('success', 'Anggota berhasil ditambahkan. Akun login telah dibuat.');
     }
 
     // Tampilkan form edit
@@ -113,20 +135,23 @@ class MemberController extends Controller
         $request->validate([
             'member_code' => 'required|string|max:50|unique:members,member_code,' . $id,
             'name'        => 'required|string|max:255',
-            'email'       => 'nullable|email|max:255|unique:members,email,' . $id,
+            'email'       => 'nullable|email|max:255|unique:members,email,' . $id . '|unique:users,email,' . optional($member->user)->id,
             'address'     => 'nullable|string|max:1000',
             'photo'       => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'joined_at'   => 'nullable|date',
+        ], [
+            'email.unique' => 'Email ini sudah digunakan oleh akun lain.',
         ]);
 
         $photoPath = $member->photo;
         if ($request->hasFile('photo')) {
-            // Hapus foto lama jika ada
             if ($member->photo && Storage::disk('public')->exists($member->photo)) {
                 Storage::disk('public')->delete($member->photo);
             }
             $photoPath = $request->file('photo')->store('members', 'public');
         }
+
+        $oldEmail = $member->email;
 
         $member->update([
             'member_code' => $request->member_code,
@@ -136,6 +161,17 @@ class MemberController extends Controller
             'photo'       => $photoPath,
             'joined_at'   => $request->joined_at,
         ]);
+
+        // Sinkronkan nama & email ke akun User yang terhubung
+        $linkedUser = $member->user;
+        if (! $linkedUser && $oldEmail) {
+            $linkedUser = User::where('email', $oldEmail)->where('role', 'member')->first();
+        }
+        if ($linkedUser) {
+            $linkedUser->name  = $request->name;
+            $linkedUser->email = $request->email ?? $linkedUser->email;
+            $linkedUser->save();
+        }
 
         return redirect()->route('members.index')->with('success', 'Data anggota berhasil diperbarui.');
     }
