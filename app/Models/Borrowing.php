@@ -18,16 +18,18 @@ class Borrowing extends Model
         'return_date',
         'status',
         'is_extended',
+        'extension_requested',
     ];
 
     protected function casts(): array
     {
         return [
-            'borrow_date'     => 'date',
-            'due_date'        => 'date',
-            'pickup_deadline' => 'datetime',
-            'return_date'     => 'date',
-            'is_extended'     => 'boolean',
+            'borrow_date'         => 'date',
+            'due_date'            => 'date',
+            'pickup_deadline'     => 'datetime',
+            'return_date'         => 'date',
+            'is_extended'         => 'boolean',
+            'extension_requested' => 'boolean',
         ];
     }
 

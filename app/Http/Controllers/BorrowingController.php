@@ -276,4 +276,26 @@ class BorrowingController extends Controller
 
         return view('member.invoice', compact('borrowing', 'member', 'user'));
     }
+
+    // Petugas/Admin menyetujui permohonan perpanjangan dari member
+    public function approveExtension($id) {
+        $borrowing = Borrowing::findOrFail($id);
+
+        if ($borrowing->status !== 'borrowed') {
+            return back()->with('error', 'Hanya peminjaman aktif yang dapat diperpanjang.');
+        }
+        if ($borrowing->is_extended) {
+            return back()->with('error', 'Pinjaman ini sudah pernah diperpanjang sebelumnya.');
+        }
+        if (!$borrowing->extension_requested) {
+            return back()->with('error', 'Belum ada permohonan perpanjangan dari member.');
+        }
+
+        $borrowing->due_date            = $borrowing->due_date->addDays(3);
+        $borrowing->is_extended         = true;
+        $borrowing->extension_requested = false;
+        $borrowing->save();
+
+        return back()->with('success', 'Perpanjangan disetujui. Jatuh tempo baru: ' . $borrowing->due_date->format('d M Y'));
+    }
 }

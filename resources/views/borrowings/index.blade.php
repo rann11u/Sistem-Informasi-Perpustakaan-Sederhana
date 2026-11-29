@@ -157,6 +157,13 @@
                                     @endif
 
                                     @if ($borrowing->status === 'borrowed')
+                                        @if($borrowing->extension_requested && !$borrowing->is_extended)
+                                            <form action="{{ route('borrowings.approve-extension', $borrowing->id) }}" method="POST" style="display:inline;"
+                                                  onsubmit="openConfirmModal(event, { title: 'Setujui Perpanjangan', message: 'Member mengajukan perpanjangan pinjaman 3 hari.', note: 'Jatuh tempo akan diperpanjang otomatis setelah disetujui.', confirmText: 'Ya, Setujui', loadingText: 'Memproses...', variant: 'success' })">
+                                                @csrf
+                                                <button type="submit" class="btn-ui btn-ui-sm" style="background:#d1fae5; color:#065f46; border:1px solid #6ee7b7;">✓ ACC Perpanjangan</button>
+                                            </form>
+                                        @endif
                                         <a href="{{ route('borrowings.edit', $borrowing->id) }}" class="btn-ui btn-ui-primary btn-ui-sm">Kembalikan</a>
                                     @endif
 
