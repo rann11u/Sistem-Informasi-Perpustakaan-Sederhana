@@ -24,10 +24,10 @@
                 <a href="{{ route('member.books') }}" class="member-brand">Perpustakaan</a>
 
                 <nav class="member-nav__links" aria-label="Menu utama">
-                    <a href="{{ route('member.books') }}" class="nav-link {{ request()->routeIs('member.books') ? 'active' : '' }}">
+                    <a href="{{ route('member.books') }}" class="nav-link {{ request()->routeIs('member.books*') ? 'active' : '' }}">
                         Katalog
                     </a>
-                    <a href="{{ route('member.history') }}" class="nav-link {{ request()->routeIs('member.history') ? 'active' : '' }}">
+                    <a href="{{ route('member.history') }}" class="nav-link {{ request()->routeIs('member.history*') ? 'active' : '' }}">
                         Riwayat
                     </a>
                 </nav>
@@ -111,6 +111,8 @@
 
         @yield('content')
     </main>
+
+    @include('partials.member-confirm-modal')
 
     <footer class="member-footer">
         <div class="member-footer__inner">

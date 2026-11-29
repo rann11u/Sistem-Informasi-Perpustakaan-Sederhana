@@ -44,20 +44,25 @@
                 @php
                     $isOverdue = $borrowing->status === 'borrowed'
                         && $borrowing->due_date
-                        && $borrowing->due_date->isPast();
+                        && $borrowing->due_date->copy()->startOfDay()->lt(now()->startOfDay());
+                    $isReturnedLate = $borrowing->isReturnedLate();
+                    $lateDays = $borrowing->lateReturnDays();
                     $isDeadlineNear = $borrowing->status === 'booked'
                         && $borrowing->pickup_deadline
                         && $borrowing->pickup_deadline->diffInHours(now()) < 3
                         && $borrowing->pickup_deadline->isFuture();
+                    $trxCode = '#TRX-' . str_pad($borrowing->id, 5, '0', STR_PAD_LEFT);
                 @endphp
 
                 <article class="txn-card">
                     {{-- Header kartu --}}
                     <div class="txn-header">
                         <div>
-                            <span class="txn-id">#TRX-{{ str_pad($borrowing->id, 5, '0', STR_PAD_LEFT) }}</span>
+                            <span class="txn-id">{{ $trxCode }}</span>
                             @if($isOverdue)
                                 <span class="badge badge-overdue">Terlambat</span>
+                            @elseif($isReturnedLate)
+                                <span class="badge badge-overdue">Kembali Terlambat ({{ $lateDays }} hari)</span>
                             @endif
                         </div>
                         <div style="display:flex;align-items:center;gap:10px;">
@@ -90,7 +95,15 @@
                                         </div>
                                     @endif
                                     <div class="book-info">
-                                        <div class="book-title">{{ $detail->book->title ?? 'Judul tidak tersedia' }}</div>
+                                        <div class="book-title">
+                                            @if($detail->book)
+                                                <a href="{{ route('member.books.show', $detail->book->id) }}" style="color:inherit; text-decoration:none;">
+                                                    {{ $detail->book->title }}
+                                                </a>
+                                            @else
+                                                Judul tidak tersedia
+                                            @endif
+                                        </div>
                                         <div class="book-meta--muted">
                                             {{ $detail->book->author ?? '-' }}
                                             @if($detail->book?->category)
@@ -132,7 +145,12 @@
                                 @if($borrowing->status === 'returned')
                                     <div class="txn-date-item">
                                         <label>Tanggal Kembali</label>
-                                        <span class="value value-ok">{{ $borrowing->return_date ? $borrowing->return_date->format('d M Y') : '-' }}</span>
+                                        <span class="value {{ $isReturnedLate ? 'value-danger' : 'value-ok' }}">
+                                            {{ $borrowing->return_date ? $borrowing->return_date->format('d M Y') : '-' }}
+                                            @if($isReturnedLate)
+                                                (Terlambat {{ $lateDays }} hari)
+                                            @endif
+                                        </span>
                                     </div>
                                 @endif
                                 @if($borrowing->user)
@@ -143,48 +161,66 @@
                                 @endif
                             @endif
                         </div>
-
-                        {{-- Footer: Tombol Download Bukti & Perpanjangan --}}
-                        @if(in_array($borrowing->status, ['booked', 'borrowed', 'returned']))
-                            <div class="txn-footer" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                                @if($borrowing->status === 'borrowed')
-                                    @if(!$borrowing->is_extended && !$isOverdue)
-                                        <form action="{{ route('member.history.extend', $borrowing->id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Perpanjang masa pinjam selama 3 hari? (Hanya dapat dilakukan 1 kali)')">
-                                            @csrf
-                                            <button type="submit" style="background:#0284c7; color:white; border:none; padding:8px 14px; border-radius:6px; font-size:13px; font-weight:bold; cursor:pointer;">
-                                                Perpanjang Pinjaman (+3 Hari)
-                                            </button>
-                                        </form>
-                                    @elseif($borrowing->is_extended)
-                                        <span style="background:#e0f2fe; color:#0369a1; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:bold;">
-                                            Sudah Diperpanjang (+3 Hari)
-                                        </span>
-                                    @elseif($isOverdue)
-                                        <span style="background:#fde8e7; color:#a12222; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:bold;">
-                                            Terlambat (Tidak Bisa Perpanjang)
-                                        </span>
-                                    @endif
-                                @endif
-
-                                <a href="{{ route('member.history.invoice', $borrowing->id) }}"
-                                   target="_blank" class="btn-invoice">
-                                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zm-5 14v-2h8v2H8zm0-4v-2h8v2H8zm0-4V8h3v2H8z"/></svg>
-                                    Download Bukti Pinjam (PDF)
-                                </a>
-                            </div>
-                        @endif
                     </div>
 
-                    {{-- Footer: Tombol Download Bukti --}}
-                    @if(in_array($borrowing->status, ['booked', 'borrowed', 'returned']))
-                        <div class="txn-footer">
-                            <a href="{{ route('member.history.invoice', $borrowing->id) }}"
-                               target="_blank" class="btn-primary btn-invoice">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zm-5 14v-2h8v2H8zm0-4v-2h8v2H8zm0-4V8h3v2H8z"/></svg>
-                                Download Bukti Pinjam (PDF)
-                            </a>
-                        </div>
-                    @endif
+                    {{-- Footer: Tombol Aksi --}}
+                    <div class="txn-footer txn-footer--actions">
+                        {{-- Batalkan Booking (hanya untuk status booked) --}}
+                        @if($borrowing->status === 'booked')
+                            <form action="{{ route('member.history.cancel', $borrowing->id) }}" method="POST" style="margin:0; margin-right:auto;"
+                                  data-trx-code="{{ $trxCode }}"
+                                  onsubmit="openMemberCancelBookingModal(event, this)">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn-member-danger">
+                                    ✕ Batalkan Booking
+                                </button>
+                            </form>
+                        @endif
+
+                        {{-- Ajukan Perpanjangan (hanya untuk status borrowed) --}}
+                        @if($borrowing->status === 'borrowed')
+                            @if($borrowing->extension_requested ?? false)
+                                <span class="status-chip status-chip--pending">
+                                    ⏳ Menunggu ACC Perpanjangan
+                                </span>
+                            @elseif($borrowing->is_extended)
+                                <span class="status-chip status-chip--extended">
+                                    ✓ Sudah Diperpanjang (+3 Hari)
+                                </span>
+                            @elseif($isOverdue)
+                                <span class="status-chip status-chip--danger">
+                                    ✕ Terlambat (Tidak Bisa Perpanjang)
+                                </span>
+                            @else
+                                <form action="{{ route('member.history.extend', $borrowing->id) }}" method="POST" style="margin:0; margin-right:auto;"
+                                      data-trx-code="{{ $trxCode }}"
+                                      onsubmit="openMemberExtendModal(event, this)">
+                                    @csrf
+                                    <button type="submit" class="btn-member-extend">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        Ajukan Perpanjangan (+3 Hari)
+                                    </button>
+                                </form>
+                            @endif
+                        @endif
+
+                        {{-- Lihat Invoice (pratinjau) --}}
+                        <a href="{{ route('member.history.invoice', $borrowing->id) }}"
+                           target="_blank"
+                           class="btn-member-secondary">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                            Lihat Invoice
+                        </a>
+
+                        {{-- Download Invoice --}}
+                        <a href="{{ route('member.history.invoice', $borrowing->id) }}?download=1"
+                           target="_blank"
+                           class="btn-primary btn-invoice">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zm-5 14v-2h8v2H8zm0-4v-2h8v2H8zm0-4V8h3v2H8z"/></svg>
+                            Download Invoice
+                        </a>
+                    </div>
                 </article>
             @endforeach
         </div>

@@ -101,76 +101,47 @@
                 </form>
             </div>
 
-            {{-- Chip Filter Aktif --}}
-            @if($hasFilters)
-                <div class="active-chips">
-                    <a href="{{ route('member.books') }}" class="chip-clear" title="Hapus semua filter">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M18 6 6 18M6 6l12 12"/>
-                        </svg>
-                        <span>Reset</span>
-                    </a>
-
-                    @if(request('in_stock'))
-                        <a href="{{ route('member.books', request()->except('in_stock', 'page')) }}" class="filter-chip">
-                            <span>Stok Tersedia</span>
-                            <span aria-hidden="true">&times;</span>
-                        </a>
-                    @endif
-
-                    @if($activeCategory)
-                        <a href="{{ route('member.books', request()->except('category_id', 'page')) }}" class="filter-chip">
-                            <span>{{ $activeCategory->name }}</span>
-                            <span aria-hidden="true">&times;</span>
-                        </a>
-                    @endif
-
-                    @if(request('search'))
-                        <a href="{{ route('member.books', request()->except('search', 'page')) }}" class="filter-chip">
-                            <span>"{{ request('search') }}"</span>
-                            <span aria-hidden="true">&times;</span>
-                        </a>
-                    @endif
-                </div>
-            @endif
-
             {{-- Grid 5 Kolom Kartu Buku --}}
             <div class="book-grid">
                 @forelse($books as $book)
                     <article class="book-card">
-                        <div class="book-card__top">
-                            <div class="book-card__cover">
-                                @if($book->cover_image && \Illuminate\Support\Facades\Storage::disk('public')->exists($book->cover_image))
-                                    <img src="{{ asset('storage/' . $book->cover_image) }}" alt="{{ $book->title }}">
-                                @else
-                                    <div class="book-cover-fallback">
-                                        <span class="book-cover-fallback__cat">{{ $book->category->name ?? 'Umum' }}</span>
-                                        <span class="book-cover-fallback__title">{{ $book->title }}</span>
-                                        <span class="book-cover-fallback__author">{{ $book->author }}</span>
-                                    </div>
-                                @endif
-                            </div>
-
-                            <div class="book-card__body">
-                                <div class="book-card__meta-row">
-                                    <span class="book-category">{{ $book->category->name ?? 'Umum' }}</span>
-                                    @if($book->stock > 0)
-                                        <span class="stock-dot stock-dot--ok">Stok {{ $book->stock }}</span>
+                        <a href="{{ route('member.books.show', $book->id) }}" class="book-card__link" title="Lihat detail buku {{ $book->title }}">
+                            <div class="book-card__top">
+                                <div class="book-card__cover">
+                                    @if($book->cover_image && \Illuminate\Support\Facades\Storage::disk('public')->exists($book->cover_image))
+                                        <img src="{{ asset('storage/' . $book->cover_image) }}" alt="{{ $book->title }}">
                                     @else
-                                        <span class="stock-dot stock-dot--empty">Habis</span>
+                                        <div class="book-cover-fallback">
+                                            <span class="book-cover-fallback__cat">{{ $book->category->name ?? 'Umum' }}</span>
+                                            <span class="book-cover-fallback__title">{{ $book->title }}</span>
+                                            <span class="book-cover-fallback__author">{{ $book->author }}</span>
+                                        </div>
                                     @endif
                                 </div>
 
-                                <div class="book-author">{{ $book->author }}</div>
-                                <h2 class="book-title" title="{{ $book->title }}">{{ $book->title }}</h2>
-                                <div class="book-publisher">{{ $book->publisher ?? '-' }} · {{ $book->publication_year ?? '-' }}</div>
+                                <div class="book-card__body">
+                                    <div class="book-card__meta-row">
+                                        <span class="book-category">{{ $book->category->name ?? 'Umum' }}</span>
+                                        @if($book->stock > 0)
+                                            <span class="stock-dot stock-dot--ok">Stok {{ $book->stock }}</span>
+                                        @else
+                                            <span class="stock-dot stock-dot--empty">Habis</span>
+                                        @endif
+                                    </div>
+
+                                    <div class="book-author">{{ $book->author }}</div>
+                                    <h2 class="book-title" title="{{ $book->title }}">{{ $book->title }}</h2>
+                                    <div class="book-publisher">{{ $book->publisher ?? '-' }} · {{ $book->publication_year ?? '-' }}</div>
+                                </div>
                             </div>
-                        </div>
+                        </a>
 
                         <div class="book-card__action">
                             @if($book->stock > 0)
                                 @if($activeBookingsCount < 5)
-                                    <form action="{{ route('member.books.book', $book->id) }}" method="POST" onsubmit="return confirm('Apakah Anda ingin membooking buku \'{{ addslashes($book->title) }}\'?\n\nBatas pengambilan adalah 1 hari (24 jam) di perpustakaan.')">
+                                    <form action="{{ route('member.books.book', $book->id) }}" method="POST"
+                                          data-book-title="{{ $book->title }}"
+                                          onsubmit="openMemberBookingModal(event, this)">
                                         @csrf
                                         <button type="submit" class="btn-primary btn-book">Booking</button>
                                     </form>

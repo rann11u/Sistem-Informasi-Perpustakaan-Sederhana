@@ -276,7 +276,9 @@
             @php
                 $isOverdue = $borrowing->status === 'borrowed'
                     && $borrowing->due_date
-                    && $borrowing->due_date->isPast();
+                    && $borrowing->due_date->copy()->startOfDay()->lt(now()->startOfDay());
+                $isReturnedLate = $borrowing->isReturnedLate();
+                $lateDays = $borrowing->lateReturnDays();
             @endphp
             @if($borrowing->status === 'booked')
                 <div class="status-banner status-booked">⏳ STATUS: BOOKING ONLINE — Menunggu Pengambilan di Perpustakaan</div>
@@ -347,7 +349,12 @@
                         @if($borrowing->status === 'returned')
                             <div class="info-item">
                                 <div class="label">Tanggal Kembali</div>
-                                <div class="value value-ok">{{ $borrowing->return_date ? $borrowing->return_date->format('d M Y') : '-' }}</div>
+                                <div class="value {{ $isReturnedLate ? 'value-danger' : 'value-ok' }}">
+                                    {{ $borrowing->return_date ? $borrowing->return_date->format('d M Y') : '-' }}
+                                    @if($isReturnedLate)
+                                        (Terlambat {{ $lateDays }} hari)
+                                    @endif
+                                </div>
                             </div>
                         @endif
                         <div class="info-item">
@@ -429,10 +436,9 @@
     </div>{{-- /invoice-wrapper --}}
 
     <script>
-        // Auto-trigger print saat halaman sudah selesai dimuat
-        // Dinonaktifkan agar user bisa melihat preview dulu.
-        // Aktifkan baris berikut jika ingin langsung muncul dialog print:
-        // window.addEventListener('load', () => window.print());
+        @if(request()->boolean('download'))
+            window.addEventListener('load', () => window.print());
+        @endif
     </script>
 </body>
 </html>

@@ -18,16 +18,18 @@ class Borrowing extends Model
         'return_date',
         'status',
         'is_extended',
+        'extension_requested',
     ];
 
     protected function casts(): array
     {
         return [
-            'borrow_date'     => 'date',
-            'due_date'        => 'date',
-            'pickup_deadline' => 'datetime',
-            'return_date'     => 'date',
-            'is_extended'     => 'boolean',
+            'borrow_date'         => 'date',
+            'due_date'            => 'date',
+            'pickup_deadline'     => 'datetime',
+            'return_date'         => 'date',
+            'is_extended'         => 'boolean',
+            'extension_requested' => 'boolean',
         ];
     }
 
@@ -54,6 +56,29 @@ class Borrowing extends Model
         return $this->status === 'booked'
             && $this->pickup_deadline
             && $this->pickup_deadline->isPast();
+    }
+
+    /**
+     * Memeriksa apakah buku yang dikembalikan melewati tanggal jatuh tempo
+     */
+    public function isReturnedLate(): bool
+    {
+        return $this->status === 'returned'
+            && $this->return_date
+            && $this->due_date
+            && $this->return_date->copy()->startOfDay()->gt($this->due_date->copy()->startOfDay());
+    }
+
+    /**
+     * Menghitung jumlah hari keterlambatan saat buku dikembalikan
+     */
+    public function lateReturnDays(): int
+    {
+        if (! $this->isReturnedLate()) {
+            return 0;
+        }
+
+        return (int) $this->due_date->copy()->startOfDay()->diffInDays($this->return_date->copy()->startOfDay());
     }
 
     /**
