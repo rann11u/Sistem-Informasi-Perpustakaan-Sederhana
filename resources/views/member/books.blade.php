@@ -101,39 +101,6 @@
                 </form>
             </div>
 
-            {{-- Chip Filter Aktif --}}
-            @if($hasFilters)
-                <div class="active-chips">
-                    <a href="{{ route('member.books') }}" class="chip-clear" title="Hapus semua filter">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M18 6 6 18M6 6l12 12"/>
-                        </svg>
-                        <span>Reset</span>
-                    </a>
-
-                    @if(request('in_stock'))
-                        <a href="{{ route('member.books', request()->except('in_stock', 'page')) }}" class="filter-chip">
-                            <span>Stok Tersedia</span>
-                            <span aria-hidden="true">&times;</span>
-                        </a>
-                    @endif
-
-                    @if($activeCategory)
-                        <a href="{{ route('member.books', request()->except('category_id', 'page')) }}" class="filter-chip">
-                            <span>{{ $activeCategory->name }}</span>
-                            <span aria-hidden="true">&times;</span>
-                        </a>
-                    @endif
-
-                    @if(request('search'))
-                        <a href="{{ route('member.books', request()->except('search', 'page')) }}" class="filter-chip">
-                            <span>"{{ request('search') }}"</span>
-                            <span aria-hidden="true">&times;</span>
-                        </a>
-                    @endif
-                </div>
-            @endif
-
             {{-- Grid 5 Kolom Kartu Buku --}}
             <div class="book-grid">
                 @forelse($books as $book)
@@ -170,7 +137,8 @@
                         <div class="book-card__action">
                             @if($book->stock > 0)
                                 @if($activeBookingsCount < 5)
-                                    <form action="{{ route('member.books.book', $book->id) }}" method="POST" onsubmit="return confirm('Apakah Anda ingin membooking buku \'{{ addslashes($book->title) }}\'?\n\nBatas pengambilan adalah 1 hari (24 jam) di perpustakaan.')">
+                                    <form action="{{ route('member.books.book', $book->id) }}" method="POST"
+                                          onsubmit="openMemberBookingModal(event, '{{ addslashes($book->title) }}')">
                                         @csrf
                                         <button type="submit" class="btn-primary btn-book">Booking</button>
                                     </form>
@@ -199,3 +167,64 @@
         </section>
     </div>
 @endsection
+
+@push('scripts')
+{{-- Modal Konfirmasi Booking Buku --}}
+<div id="memberBookingModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); backdrop-filter:blur(4px); z-index:99999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#fff; border-radius:16px; max-width:380px; width:100%; padding:28px 24px; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,0.2); animation:modalPop 0.2s ease;">
+        <div style="width:54px; height:54px; border-radius:50%; background:#dbeafe; border:4px solid #eff6ff; display:flex; align-items:center; justify-content:center; margin:0 auto 16px;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+        </div>
+        <h3 style="margin:0 0 8px; font-size:17px; font-weight:700; color:#1f2937;">Konfirmasi Booking Buku</h3>
+        <p id="memberBookingModalMsg" style="margin:0 0 6px; font-size:14px; color:#374151; line-height:1.5;"></p>
+        <p style="font-size:12px; color:#6b7280; margin:0 0 22px;">Batas pengambilan adalah <strong>1 hari (24 jam)</strong> di perpustakaan. Pastikan Anda bisa datang tepat waktu.</p>
+        <div style="display:flex; gap:10px;">
+            <button onclick="closeMemberBookingModal()" style="flex:1; padding:10px; background:#f3f4f6; border:1px solid #d1d5db; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; color:#374151;">Batal</button>
+            <button id="memberBookingConfirmBtn" onclick="submitMemberBookingForm()" style="flex:1; padding:10px; background:#2563eb; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer;">Ya, Booking</button>
+        </div>
+    </div>
+</div>
+<style>
+@keyframes modalPop {
+    from { opacity:0; transform:scale(0.92) translateY(-8px); }
+    to   { opacity:1; transform:scale(1) translateY(0); }
+}
+</style>
+<script>
+let _memberBookingForm = null;
+
+function openMemberBookingModal(event, bookTitle) {
+    event.preventDefault();
+    _memberBookingForm = event.target.closest('form');
+    document.getElementById('memberBookingModalMsg').textContent =
+        'Apakah Anda yakin ingin membooking buku "' + bookTitle + '"?';
+    const modal = document.getElementById('memberBookingModal');
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+
+function closeMemberBookingModal() {
+    document.getElementById('memberBookingModal').style.display = 'none';
+    document.body.style.overflow = '';
+    _memberBookingForm = null;
+}
+
+function submitMemberBookingForm() {
+    if (!_memberBookingForm) return;
+    const btn = document.getElementById('memberBookingConfirmBtn');
+    btn.disabled = true;
+    btn.textContent = 'Memproses...';
+    _memberBookingForm.submit();
+}
+
+document.getElementById('memberBookingModal').addEventListener('click', function(e) {
+    if (e.target === this) closeMemberBookingModal();
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeMemberBookingModal();
+});
+</script>
+@endpush
