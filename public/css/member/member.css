@@ -856,6 +856,12 @@ textarea.form-control {
   border-radius: var(--radius-card);
   padding: var(--space-2xl) var(--space-lg);
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  width: 100%;
 }
 
 .empty-state svg {
