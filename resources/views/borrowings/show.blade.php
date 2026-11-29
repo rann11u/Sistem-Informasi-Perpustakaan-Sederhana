@@ -68,14 +68,20 @@
                     <td>
                         @if ($borrowing->return_date)
                             @php
-                                $returnedOnTime = $borrowing->due_date && !$borrowing->return_date->gt($borrowing->due_date);
+                                $isReturnedLate = $borrowing->isReturnedLate();
                             @endphp
-                            <strong style="color: {{ $returnedOnTime ? 'var(--color-success, #16a34a)' : 'var(--color-error, #dc2626)' }};">
+                            <strong style="color:{{ $isReturnedLate ? 'var(--color-error)' : 'var(--color-success)' }};">
                                 {{ $borrowing->return_date->format('d/m/Y') }}
                             </strong>
-                            <span style="font-size:12px; margin-left:6px; color:{{ $returnedOnTime ? 'var(--color-success, #16a34a)' : 'var(--color-error, #dc2626)' }};">
-                                {{ $returnedOnTime ? '✓ Tepat Waktu' : '✗ Terlambat' }}
-                            </span>
+                            @if ($isReturnedLate)
+                                <span class="mini-pill mini-pill-danger" style="margin-left:8px;">
+                                    Terlambat {{ $borrowing->lateReturnDays() }} hari
+                                </span>
+                            @else
+                                <span class="mini-pill mini-pill-success" style="margin-left:8px;">
+                                    Tepat Waktu
+                                </span>
+                            @endif
                         @else
                             <span style="color:var(--color-muted);">-</span>
                         @endif
@@ -113,14 +119,16 @@
             @endif
 
             @if ($borrowing->status === 'borrowed')
-                @if($borrowing->extension_requested && !$borrowing->is_extended)
+                @if(($borrowing->extension_requested ?? false) && !$borrowing->is_extended)
                     <form action="{{ route('borrowings.approve-extension', $borrowing->id) }}" method="POST" style="display:inline;"
-                          onsubmit="openConfirmModal(event, { title: 'Setujui Perpanjangan', message: 'Member mengajukan perpanjangan pinjaman selama 3 hari.', note: 'Jatuh tempo akan diperpanjang otomatis setelah disetujui.', confirmText: 'Ya, Setujui', loadingText: 'Memproses...', variant: 'success' })">
+                          onsubmit="openConfirmModal(event, { title: 'ACC Perpanjangan Peminjaman', message: 'Member mengajukan perpanjangan pinjaman selama 3 hari.', note: 'Jatuh tempo akan diperpanjang otomatis 3 hari dari tanggal saat ini.', confirmText: 'Ya, ACC Perpanjangan', loadingText: 'Memproses...', variant: 'success' })">
                         @csrf
-                        <button type="submit" class="btn-ui" style="background:#d1fae5; color:#065f46; border:1px solid #6ee7b7;">✓ ACC Perpanjangan</button>
+                        <button type="submit" class="btn-ui btn-ui-success">✓ ACC Perpanjangan (+3 Hari)</button>
                     </form>
-                @elseif($borrowing->extension_requested)
-                    <span style="background:#fef9c3; color:#854d0e; padding:8px 14px; border-radius:6px; font-size:13px; font-weight:600;">⏳ Pengajuan Perpanjangan Menunggu</span>
+                @elseif($borrowing->is_extended)
+                    <span style="background:#e0f2fe; color:#0369a1; padding:7px 14px; border-radius:6px; font-size:13px; font-weight:bold;">
+                        ✓ Sudah Diperpanjang (+3 Hari)
+                    </span>
                 @endif
                 <a href="{{ route('borrowings.edit', $borrowing->id) }}" class="btn-ui btn-ui-primary">Proses Pengembalian</a>
             @endif

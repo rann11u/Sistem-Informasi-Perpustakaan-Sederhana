@@ -59,6 +59,29 @@ class Borrowing extends Model
     }
 
     /**
+     * Memeriksa apakah buku yang dikembalikan melewati tanggal jatuh tempo
+     */
+    public function isReturnedLate(): bool
+    {
+        return $this->status === 'returned'
+            && $this->return_date
+            && $this->due_date
+            && $this->return_date->copy()->startOfDay()->gt($this->due_date->copy()->startOfDay());
+    }
+
+    /**
+     * Menghitung jumlah hari keterlambatan saat buku dikembalikan
+     */
+    public function lateReturnDays(): int
+    {
+        if (! $this->isReturnedLate()) {
+            return 0;
+        }
+
+        return (int) $this->due_date->copy()->startOfDay()->diffInDays($this->return_date->copy()->startOfDay());
+    }
+
+    /**
      * Membatalkan seluruh booking yang kedaluwarsa (> 1 hari) dan mengembalikan stok buku
      *
      * @return int Jumlah booking yang berhasil dibatalkan

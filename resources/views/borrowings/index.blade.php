@@ -120,7 +120,16 @@
                                 @elseif ($borrowing->status === 'borrowed')
                                     <span class="status-pill pill-borrowed">Dipinjam</span>
                                 @elseif ($borrowing->status === 'returned')
+                                    @php $isReturnedLate = $borrowing->isReturnedLate(); @endphp
                                     <span class="status-pill pill-returned">Dikembalikan</span>
+                                    @if ($borrowing->return_date)
+                                        <div style="margin-top:4px; font-size:12px; font-weight:600; color:{{ $isReturnedLate ? 'var(--color-error)' : 'var(--color-success)' }};">
+                                            Kembali: {{ $borrowing->return_date->format('d/m/Y') }}
+                                            @if ($isReturnedLate)
+                                                (Terlambat)
+                                            @endif
+                                        </div>
+                                    @endif
                                 @elseif ($borrowing->status === 'cancelled')
                                     <span class="status-pill pill-cancelled">Dibatalkan</span>
                                 @endif
@@ -157,11 +166,11 @@
                                     @endif
 
                                     @if ($borrowing->status === 'borrowed')
-                                        @if($borrowing->extension_requested && !$borrowing->is_extended)
+                                        @if(($borrowing->extension_requested ?? false) && !$borrowing->is_extended)
                                             <form action="{{ route('borrowings.approve-extension', $borrowing->id) }}" method="POST" style="display:inline;"
-                                                  onsubmit="openConfirmModal(event, { title: 'Setujui Perpanjangan', message: 'Member mengajukan perpanjangan pinjaman 3 hari.', note: 'Jatuh tempo akan diperpanjang otomatis setelah disetujui.', confirmText: 'Ya, Setujui', loadingText: 'Memproses...', variant: 'success' })">
+                                                  onsubmit="openConfirmModal(event, { title: 'ACC Perpanjangan', message: 'Member mengajukan perpanjangan pinjaman 3 hari.', confirmText: 'ACC', loadingText: 'Memproses...', variant: 'success' })">
                                                 @csrf
-                                                <button type="submit" class="btn-ui btn-ui-sm" style="background:#d1fae5; color:#065f46; border:1px solid #6ee7b7;">✓ ACC Perpanjangan</button>
+                                                <button type="submit" class="btn-ui btn-ui-success btn-ui-sm">✓ ACC Perpanjangan</button>
                                             </form>
                                         @endif
                                         <a href="{{ route('borrowings.edit', $borrowing->id) }}" class="btn-ui btn-ui-primary btn-ui-sm">Kembalikan</a>

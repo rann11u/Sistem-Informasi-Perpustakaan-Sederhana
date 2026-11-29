@@ -42,7 +42,7 @@ class BookController extends Controller
             'year'             => 'nullable|integer|min:1000|max:' . date('Y'),
             'isbn'             => 'nullable|string|max:20|unique:books,isbn',
             'stock'            => 'required|integer|min:0',
-            'cover_image'      => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'cover_image'      => 'nullable|file|mimetypes:image/jpeg,image/png,image/jpg,image/webp,image/gif|max:2048',
             'synopsis'         => 'nullable|string',
         ]);
 
@@ -87,7 +87,7 @@ class BookController extends Controller
             'year'             => 'nullable|integer|min:1000|max:' . date('Y'),
             'isbn'             => 'nullable|string|max:20|unique:books,isbn,' . $id,
             'stock'            => 'required|integer|min:0',
-            'cover_image'      => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'cover_image'      => 'nullable|file|mimetypes:image/jpeg,image/png,image/jpg,image/webp,image/gif|max:2048',
             'synopsis'         => 'nullable|string',
         ]);
 
@@ -117,6 +117,10 @@ class BookController extends Controller
     // Delete - Hapus buku
     public function destroy($id) {
         $book = Book::findOrFail($id);
+
+        if ($book->borrowingDetails()->exists()) {
+            return back()->with('error', 'Buku tidak dapat dihapus karena masih tercatat dalam riwayat peminjaman atau booking.');
+        }
 
         if ($book->cover_image && Storage::disk('public')->exists($book->cover_image)) {
             Storage::disk('public')->delete($book->cover_image);

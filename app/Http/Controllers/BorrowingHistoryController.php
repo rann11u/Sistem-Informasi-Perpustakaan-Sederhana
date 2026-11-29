@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Models\Book;
 use App\Models\Member;
 use App\Models\Borrowing;
 use App\Models\Book;
@@ -60,42 +61,8 @@ class BorrowingHistoryController extends Controller
     }
 
     /**
-     * Mengajukan permohonan perpanjangan oleh member (menunggu persetujuan petugas/admin).
-     */
-    public function requestExtension($id)
-    {
-        $user   = Auth::user();
-        $member = $user->member ?? Member::where('email', $user->email)->first();
-
-        $borrowing = Borrowing::where('id', $id)
-            ->where('member_id', optional($member)->id)
-            ->firstOrFail();
-
-        if ($borrowing->status !== 'borrowed') {
-            return back()->with('error', 'Hanya peminjaman aktif yang dapat diajukan perpanjangan.');
-        }
-
-        if ($borrowing->is_extended) {
-            return back()->with('error', 'Pinjaman ini sudah pernah diperpanjang (maksimal 1 kali).');
-        }
-
-        if ($borrowing->extension_requested) {
-            return back()->with('error', 'Permohonan perpanjangan sudah diajukan. Mohon tunggu persetujuan petugas.');
-        }
-
-        if ($borrowing->due_date && now()->startOfDay()->gt($borrowing->due_date->startOfDay())) {
-            return back()->with('error', 'Pinjaman sudah melewati jatuh tempo dan tidak dapat diperpanjang.');
-        }
-
-        $borrowing->extension_requested = true;
-        $borrowing->save();
-
-        return back()->with('success', 'Permohonan perpanjangan berhasil diajukan! Petugas akan segera memprosesnya.');
-    }
-
-    /**
-     * Memperpanjang masa peminjaman (+3 hari) oleh member.
-     * Syarat: status borrowed, belum pernah diperpanjang, dan belum melewati jatuh tempo.
+     * Mengajukan permohonan perpanjangan peminjaman oleh member.
+     * Status: extension_requested = true (menunggu ACC petugas).
      */
     public function extend($id)
     {
@@ -107,22 +74,66 @@ class BorrowingHistoryController extends Controller
             ->firstOrFail();
 
         if ($borrowing->status !== 'borrowed') {
-            return back()->with('error', 'Hanya peminjaman yang sedang aktif (Dipinjam) yang dapat diperpanjang.');
+            return back()->with('error', 'Hanya peminjaman yang sedang aktif (Dipinjam) yang dapat diajukan perpanjangan.');
         }
 
         if ($borrowing->is_extended) {
-            return back()->with('error', 'Pinjaman ini sudah pernah diperpanjang sebelumnya (maksimal 1 kali perpanjangan).');
+            return back()->with('error', 'Pinjaman ini sudah pernah diperpanjang sebelumnya (maksimal 1 kali).');
+        }
+
+        if ($borrowing->extension_requested ?? false) {
+            return back()->with('error', 'Permohonan perpanjangan sudah diajukan, harap tunggu konfirmasi petugas.');
         }
 
         if ($borrowing->due_date && now()->startOfDay()->gt($borrowing->due_date->startOfDay())) {
             return back()->with('error', 'Pinjaman sudah melewati tanggal jatuh tempo dan tidak dapat diperpanjang.');
         }
 
-        $borrowing->due_date    = $borrowing->due_date->addDays(3);
-        $borrowing->is_extended = true;
+        $borrowing->extension_requested = true;
         $borrowing->save();
 
-        return back()->with('success', 'Pinjaman berhasil diperpanjang 3 hari! Jatuh tempo baru: ' . $borrowing->due_date->format('d M Y'));
+        return back()->with('success', 'Permohonan perpanjangan berhasil diajukan! Petugas akan mengonfirmasi dalam waktu dekat.');
+    }
+
+    /**
+     * Membatalkan booking oleh member (hanya untuk status booked).
+     */
+    public function cancel($id)
+    {
+        $user   = Auth::user();
+        $member = $user->member ?? Member::where('email', $user->email)->first();
+
+        $errorMessage = DB::transaction(function () use ($id, $member) {
+            $borrowing = Borrowing::with('details')
+                ->where('id', $id)
+                ->where('member_id', optional($member)->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($borrowing->status !== 'booked') {
+                return 'Hanya booking yang dapat dibatalkan.';
+            }
+
+            // Kembalikan stok buku secara aman di dalam transaksi
+            foreach ($borrowing->details as $detail) {
+                if ($detail->book_id) {
+                    Book::where('id', $detail->book_id)
+                        ->lockForUpdate()
+                        ->increment('stock', $detail->quantity);
+                }
+            }
+
+            $borrowing->status = 'cancelled';
+            $borrowing->save();
+
+            return null;
+        });
+
+        if ($errorMessage) {
+            return back()->with('error', $errorMessage);
+        }
+
+        return back()->with('success', 'Booking berhasil dibatalkan dan stok buku telah dikembalikan.');
     }
 
     /**
