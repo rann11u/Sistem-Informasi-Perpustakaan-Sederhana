@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Portal Anggota — Sistem Informasi Perpustakaan')</title>
+    <title>@yield('title', 'LITERA — Portal Anggota Perpustakaan')</title>
     <script>
         (function () {
             var saved = localStorage.getItem('member-theme');
@@ -21,7 +21,7 @@
     <header class="member-header">
         <div class="member-header__inner">
             <div class="member-header__left">
-                <a href="{{ route('member.books') }}" class="member-brand">Perpustakaan</a>
+                <a href="{{ route('member.books') }}" class="member-brand">LITERA</a>
 
                 <nav class="member-nav__links" aria-label="Menu utama">
                     <a href="{{ route('member.books') }}" class="nav-link {{ request()->routeIs('member.books*') ? 'active' : '' }}">
@@ -124,7 +124,7 @@
 
     <footer class="member-footer">
         <div class="member-footer__inner">
-            <span>&copy; {{ date('Y') }} Sistem Informasi Perpustakaan Sederhana</span>
+            <span>&copy; {{ date('Y') }} LITERA — Sistem Informasi Perpustakaan</span>
             <div class="member-footer__links">
                 <a href="{{ route('member.books') }}">Katalog Buku</a>
                 <a href="{{ route('member.history') }}">Riwayat Pinjam</a>

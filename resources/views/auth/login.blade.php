@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk — Sistem Informasi Perpustakaan</title>
+    <title>Masuk — LITERA Perpustakaan</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;600&family=Wix+Madefor+Text:wght@400;500;600&display=swap" rel="stylesheet">
@@ -20,6 +21,7 @@
         <section class="auth-glass" aria-labelledby="login-title">
             <div class="auth-card-head">
                 <h1 id="login-title" class="auth-card-title">Perpustakaan</h1>
+                <h1 id="login-title" class="auth-card-title">LITERA</h1>
                 <p class="auth-card-sub">Silakan masuk dengan email dan password Anda</p>
             </div>
 

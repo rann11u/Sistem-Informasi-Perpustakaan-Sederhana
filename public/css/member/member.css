@@ -865,6 +865,11 @@ textarea.form-control {
 /* ======= EMPTY STATE ======= */
 .empty-state {
   grid-column: 1 / -1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   background-color: var(--surface-card);
   color: var(--color-ink);
   border: var(--rule-hair) solid var(--border-subtle);
@@ -874,6 +879,7 @@ textarea.form-control {
 }
 
 .empty-state svg {
+  display: block;
   width: 2.5rem;
   height: 2.5rem;
   margin: 0 auto var(--space-sm);
@@ -885,12 +891,16 @@ textarea.form-control {
   font-size: var(--text-lg);
   color: var(--color-ink);
   margin-bottom: var(--space-2xs);
+  text-align: center;
+  width: 100%;
 }
 
 .empty-state p {
   font-size: var(--text-sm);
   color: var(--color-muted);
   margin-inline: auto;
+  text-align: center;
+  max-width: 32rem;
 }
 
 /* ======= PAGINATION ======= */
