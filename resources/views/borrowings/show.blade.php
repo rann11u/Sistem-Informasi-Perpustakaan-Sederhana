@@ -67,7 +67,15 @@
                     <th>Tanggal Kembali</th>
                     <td>
                         @if ($borrowing->return_date)
-                            {{ $borrowing->return_date->format('d/m/Y') }}
+                            @php
+                                $returnedOnTime = $borrowing->due_date && !$borrowing->return_date->gt($borrowing->due_date);
+                            @endphp
+                            <strong style="color: {{ $returnedOnTime ? 'var(--color-success, #16a34a)' : 'var(--color-error, #dc2626)' }};">
+                                {{ $borrowing->return_date->format('d/m/Y') }}
+                            </strong>
+                            <span style="font-size:12px; margin-left:6px; color:{{ $returnedOnTime ? 'var(--color-success, #16a34a)' : 'var(--color-error, #dc2626)' }};">
+                                {{ $returnedOnTime ? '✓ Tepat Waktu' : '✗ Terlambat' }}
+                            </span>
                         @else
                             <span style="color:var(--color-muted);">-</span>
                         @endif
@@ -105,6 +113,15 @@
             @endif
 
             @if ($borrowing->status === 'borrowed')
+                @if($borrowing->extension_requested && !$borrowing->is_extended)
+                    <form action="{{ route('borrowings.approve-extension', $borrowing->id) }}" method="POST" style="display:inline;"
+                          onsubmit="openConfirmModal(event, { title: 'Setujui Perpanjangan', message: 'Member mengajukan perpanjangan pinjaman selama 3 hari.', note: 'Jatuh tempo akan diperpanjang otomatis setelah disetujui.', confirmText: 'Ya, Setujui', loadingText: 'Memproses...', variant: 'success' })">
+                        @csrf
+                        <button type="submit" class="btn-ui" style="background:#d1fae5; color:#065f46; border:1px solid #6ee7b7;">✓ ACC Perpanjangan</button>
+                    </form>
+                @elseif($borrowing->extension_requested)
+                    <span style="background:#fef9c3; color:#854d0e; padding:8px 14px; border-radius:6px; font-size:13px; font-weight:600;">⏳ Pengajuan Perpanjangan Menunggu</span>
+                @endif
                 <a href="{{ route('borrowings.edit', $borrowing->id) }}" class="btn-ui btn-ui-primary">Proses Pengembalian</a>
             @endif
 
