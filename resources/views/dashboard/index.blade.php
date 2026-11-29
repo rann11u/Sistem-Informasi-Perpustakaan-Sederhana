@@ -4,9 +4,9 @@
 
 @section('content')
     {{-- ========================================================
-         1. RINGKASAN STATISTIK (5 KARTU: KARTU DENDA DIHAPUS)
+         1. RINGKASAN STATISTIK (4 KARTU)
          ======================================================== --}}
-    <div class="stat-grid-5">
+    <div class="stat-grid-4">
         {{-- Total Koleksi Buku --}}
         <div class="stat-box stat-books">
             <div class="stat-box-top">
@@ -45,16 +45,6 @@
             </div>
             <div class="stat-number text-danger">{{ $totalOverdue }} <small class="stat-unit">Peminjaman</small></div>
             <div class="stat-sub">Melewati jatuh tempo</div>
-        </div>
-
-        {{-- Kunjungan Hari Ini --}}
-        <div class="stat-box stat-visits">
-            <div class="stat-box-top">
-                <span class="stat-desc">Kunjungan Hari Ini</span>
-                <span class="stat-badge stat-badge-green">Aktivitas</span>
-            </div>
-            <div class="stat-number text-success">{{ $todayVisits }} <small class="stat-unit">Orang</small></div>
-            <div class="stat-sub">Aktivitas perpustakaan</div>
         </div>
     </div>
 

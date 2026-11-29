@@ -26,9 +26,9 @@ Route::middleware('guest')->group(function () {
 });
 
 // ==========================================
-// 2. RUTE SETELAH LOGIN (Semua Role)
+// 2. RUTE SETELAH LOGIN (Member via guard 'member' ATAU Pengelola via guard 'web')
 // ==========================================
-Route::middleware('auth')->group(function () {
+Route::middleware('auth:member,web')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // Halaman Khusus Member: Katalog Buku, Booking, Riwayat & Profil
@@ -47,10 +47,16 @@ Route::middleware('auth')->group(function () {
 
     // Redirect root URL
     Route::get('/', function () {
-        if (auth()->user()->role === 'member') {
+        if (\Illuminate\Support\Facades\Auth::guard('member')->check()) {
             return redirect()->route('member.books');
         }
-        return redirect()->route('dashboard');
+
+        $webUser = \Illuminate\Support\Facades\Auth::guard('web')->user();
+        if ($webUser && in_array($webUser->role, ['admin', 'petugas'])) {
+            return redirect()->route('dashboard');
+        }
+
+        return redirect()->route('member.books');
     });
 
     // ==========================================

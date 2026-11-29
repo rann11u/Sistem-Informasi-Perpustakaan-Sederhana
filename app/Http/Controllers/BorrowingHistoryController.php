@@ -13,12 +13,27 @@ use App\Models\Book;
 class BorrowingHistoryController extends Controller
 {
     /**
+     * Helper untuk mengambil member yang sedang aktif
+     */
+    protected function getActiveMember()
+    {
+        if (Auth::guard('member')->check()) {
+            return Auth::guard('member')->user();
+        }
+        $webUser = Auth::guard('web')->user();
+        if ($webUser) {
+            return $webUser->member ?? Member::where('email', $webUser->email)->first();
+        }
+        return null;
+    }
+
+    /**
      * Menampilkan halaman riwayat peminjaman milik member yang sedang login.
      */
     public function index(Request $request)
     {
-        $user   = Auth::user();
-        $member = $user->member ?? Member::where('email', $user->email)->first();
+        $member = $this->getActiveMember();
+        $user   = $member;
 
         $borrowings = collect(); // default kosong
 
@@ -48,8 +63,8 @@ class BorrowingHistoryController extends Controller
      */
     public function invoice($id)
     {
-        $user   = Auth::user();
-        $member = $user->member ?? Member::where('email', $user->email)->first();
+        $member = $this->getActiveMember();
+        $user   = $member;
 
         // Pastikan transaksi milik member yang login
         $borrowing = Borrowing::with(['details.book.category', 'member', 'user'])
@@ -66,14 +81,57 @@ class BorrowingHistoryController extends Controller
      */
     public function extend($id)
     {
-        $user   = Auth::user();
-        $member = $user->member ?? Member::where('email', $user->email)->first();
+        $member = $this->getActiveMember();
+
+        if (! $member) {
+            return back()->with('error', 'Data anggota tidak valid.');
+        }
 
         $borrowing = Borrowing::where('id', $id)
-            ->where('member_id', optional($member)->id)
+            ->where('member_id', $member->id)
             ->firstOrFail();
 
         if ($borrowing->status !== 'borrowed') {
+            return back()->with('error', 'Hanya peminjaman aktif yang dapat diperpanjang.');
+        }
+
+        if ($borrowing->is_extended) {
+            return back()->with('error', 'Peminjaman ini sudah pernah diperpanjang sebelumnya.');
+        }
+
+        if ($borrowing->due_date && $borrowing->due_date->isPast()) {
+            return back()->with('error', 'Peminjaman sudah melewati jatuh tempo dan tidak dapat diperpanjang.');
+        }
+
+        $borrowing->update([
+            'due_date'    => $borrowing->due_date ? $borrowing->due_date->addDays(3) : now()->addDays(3),
+            'is_extended' => true,
+        ]);
+
+        return back()->with('success', 'Masa peminjaman berhasil diperpanjang 3 hari.');
+    }
+
+    /**
+     * Mengajukan permintaan perpanjangan peminjaman kepada petugas
+     */
+    public function requestExtension($id)
+    {
+        $member = $this->getActiveMember();
+
+        if (! $member) {
+            return back()->with('error', 'Data anggota tidak valid.');
+        }
+
+        $borrowing = Borrowing::where('id', $id)
+            ->where('member_id', $member->id)
+            ->firstOrFail();
+
+        if ($borrowing->status !== 'borrowed') {
+            return back()->with('error', 'Hanya peminjaman aktif yang dapat diajukan perpanjangan.');
+        }
+
+        if ($borrowing->is_extended) {
+            return back()->with('error', 'Peminjaman ini sudah pernah diperpanjang.');
             return back()->with('error', 'Hanya peminjaman yang sedang aktif (Dipinjam) yang dapat diajukan perpanjangan.');
         }
 
@@ -85,10 +143,48 @@ class BorrowingHistoryController extends Controller
             return back()->with('error', 'Permohonan perpanjangan sudah diajukan, harap tunggu konfirmasi petugas.');
         }
 
-        if ($borrowing->due_date && now()->startOfDay()->gt($borrowing->due_date->startOfDay())) {
-            return back()->with('error', 'Pinjaman sudah melewati tanggal jatuh tempo dan tidak dapat diperpanjang.');
+        if ($borrowing->extension_requested) {
+            return back()->with('error', 'Permintaan perpanjangan sudah diajukan dan sedang menunggu konfirmasi petugas.');
         }
 
+        $borrowing->update([
+            'extension_requested' => true,
+        ]);
+
+        return back()->with('success', 'Permintaan perpanjangan berhasil diajukan. Menunggu persetujuan petugas.');
+    }
+
+    /**
+     * Membatalkan booking online oleh member sendiri
+     */
+    public function cancel($id)
+    {
+        $member = $this->getActiveMember();
+
+        if (! $member) {
+            return back()->with('error', 'Data anggota tidak valid.');
+        }
+
+        $borrowing = Borrowing::with('details.book')
+            ->where('id', $id)
+            ->where('member_id', $member->id)
+            ->firstOrFail();
+
+        if ($borrowing->status !== 'booked') {
+            return back()->with('error', 'Hanya booking online yang belum diambil yang dapat dibatalkan.');
+        }
+
+        DB::transaction(function () use ($borrowing) {
+            foreach ($borrowing->details as $detail) {
+                if ($detail->book) {
+                    $detail->book->increment('stock', $detail->quantity);
+                }
+            }
+
+            $borrowing->update(['status' => 'cancelled']);
+        });
+
+        return back()->with('success', 'Booking berhasil dibatalkan.');
         $borrowing->extension_requested = true;
         $borrowing->save();
 
